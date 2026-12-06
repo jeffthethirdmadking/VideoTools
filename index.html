@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Frame Extractor</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1b1d22">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Frame Extractor">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/icons/icon-512.png">
+</head>
+<body data-ready="false" data-playing="false">
+
+  <!-- Icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-step-back" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5.5v13L9.5 12z" fill="currentColor"/></symbol>
+    <symbol id="i-step-fwd" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5.5v13L14.5 12z" fill="currentColor"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24"><path d="M16 4H9v16h7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M8 4h7v16H8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-frames" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 5v14M16 5v14M3 10h5M3 14h5M16 10h5M16 14h5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><path d="M4 7a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2zM10 9.5v5l4.5-2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <h1>Frame Extractor</h1>
+    <div class="topbar-actions">
+      <span id="fileName" class="file-name"></span>
+      <label class="btn" for="fileInput">Open video</label>
+      <input id="fileInput" type="file" accept="video/*" hidden>
+    </div>
+  </header>
+
+  <main>
+    <!-- Player -->
+    <section class="stage" id="stage" aria-label="Video preview">
+      <video id="video" playsinline preload="metadata"></video>
+
+      <label class="dropzone" id="dropzone" for="fileInput">
+        <svg class="icon icon-xl"><use href="#i-film"/></svg>
+        <span class="dropzone-title">Drop a video here</span>
+        <span class="dropzone-sub">or click to choose a file. It stays on your computer.</span>
+      </label>
+
+      <p class="message" id="message" hidden></p>
+    </section>
+
+    <!-- Transport -->
+    <section class="transport" aria-label="Playback controls">
+      <div class="transport-left">
+        <button class="icon-btn" id="btnBack" title="Previous frame (←)" aria-label="Previous frame" disabled>
+          <svg class="icon"><use href="#i-step-back"/></svg>
+        </button>
+        <button class="icon-btn play-btn" id="btnPlay" title="Play / pause (Space)" aria-label="Play" disabled>
+          <svg class="icon icon-play"><use href="#i-play"/></svg>
+          <svg class="icon icon-pause"><use href="#i-pause"/></svg>
+        </button>
+        <button class="icon-btn" id="btnFwd" title="Next frame (→)" aria-label="Next frame" disabled>
+          <svg class="icon"><use href="#i-step-fwd"/></svg>
+        </button>
+        <button class="icon-btn toggle" id="btnLoop" title="Loop the selected range (L)" aria-label="Loop selected range" aria-pressed="false" disabled>
+          <svg class="icon"><use href="#i-loop"/></svg>
+        </button>
+      </div>
+
+      <div class="readout" aria-live="off">
+        <span class="time" id="timeText">00:00.000 / 00:00.000</span>
+        <span class="frame-no" id="frameText">Frame 0</span>
+      </div>
+
+      <div class="transport-right">
+        <label class="inline-field">
+          <span class="sr-only">Playback speed</span>
+          <select id="speed" disabled>
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+        <button class="icon-btn" id="btnMute" title="Mute" aria-label="Mute" disabled>
+          <svg class="icon icon-vol"><use href="#i-volume"/></svg>
+          <svg class="icon icon-muted"><use href="#i-mute"/></svg>
+        </button>
+        <input id="volume" class="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" disabled>
+      </div>
+    </section>
+
+    <!-- Timeline -->
+    <section class="timeline" aria-label="Timeline">
+      <div class="track" id="track">
+        <canvas id="filmCanvas"></canvas>
+        <div class="shade shade-left" id="shadeL"></div>
+        <div class="shade shade-right" id="shadeR"></div>
+        <div class="range-edge" id="rangeEdge"></div>
+        <div class="handle handle-in" id="handleIn" data-handle="in" title="Range start"></div>
+        <div class="handle handle-out" id="handleOut" data-handle="out" title="Range end"></div>
+        <div class="playhead" id="playhead"></div>
+        <div class="tip" id="tip" hidden>
+          <canvas id="tipCanvas"></canvas>
+          <span id="tipTime">00:00.000</span>
+        </div>
+      </div>
+      <p class="timeline-hint">Drag on the strip to scrub. Drag the blue handles to choose the range to extract.</p>
+    </section>
+
+    <!-- Range + extraction settings -->
+    <section class="range-panel" aria-label="Range and extraction settings">
+      <div class="group">
+        <span class="group-label">Start</span>
+        <div class="group-row">
+          <span class="value" id="inText">00:00.000</span>
+          <button class="btn small" id="btnSetIn" title="Set start to the playhead (I)" disabled>
+            <svg class="icon"><use href="#i-in"/></svg> Set start
+          </button>
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="group-label">End</span>
+        <div class="group-row">
+          <span class="value" id="outText">00:00.000</span>
+          <button class="btn small" id="btnSetOut" title="Set end to the playhead (O)" disabled>
+            <svg class="icon"><use href="#i-out"/></svg> Set end
+          </button>
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="group-label">Frame rate</span>
+        <div class="group-row">
+          <input id="fpsInput" class="num" type="number" min="1" max="240" step="any" value="30" aria-label="Frames per second" disabled>
+          <span class="unit">fps</span>
+          <button class="btn small" id="btnDetect" disabled>Detect</button>
+        </div>
+        <span class="hint" id="fpsHint"></span>
+      </div>
+
+      <div class="group">
+        <span class="group-label">Take every</span>
+        <div class="group-row">
+          <input id="stepInput" class="num" type="number" min="1" step="1" value="1" aria-label="Take every Nth frame" disabled>
+          <span class="unit">frame(s)</span>
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="group-label">Image type</span>
+        <div class="group-row">
+          <select id="formatSel" aria-label="Image type" disabled>
+            <option value="png">PNG (lossless)</option>
+            <option value="jpeg">JPEG</option>
+            <option value="webp">WebP</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="group group-action">
+        <span class="selection" id="selCount">0 frames selected</span>
+        <div class="group-row">
+          <button class="btn small ghost" id="btnReset" disabled>Use whole video</button>
+          <button class="btn primary" id="btnExtract" disabled>
+            <svg class="icon"><use href="#i-frames"/></svg>
+            <span id="extractLabel">Extract frames</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="results" aria-label="Extracted frames">
+      <div class="results-head">
+        <h2>Frames <span class="count" id="framesCount"></span></h2>
+        <div class="results-actions">
+          <button class="btn small" id="btnZip" disabled>
+            <svg class="icon"><use href="#i-download"/></svg> Download all (.zip)
+          </button>
+          <button class="btn small ghost" id="btnClear" disabled>Clear</button>
+        </div>
+      </div>
+
+      <div class="progress" id="progress" hidden>
+        <div class="progress-bar" id="progressBar"></div>
+        <span class="progress-text" id="progressText"></span>
+      </div>
+
+      <p class="empty" id="emptyResults">Extracted frames show up here. Click one to view it full size.</p>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="ai-note">AI disclosure: built with the help of a <a href="https://ollama.com/" target="_blank" rel="noopener">local LLM</a>, so it may contain mistakes. It was peer reviewed by a human to make sure it functions.</p>
+    <p class="resources">Sources:
+      <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/video" target="_blank" rel="noopener">HTML5 video</a> ·
+      <a href="https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API" target="_blank" rel="noopener">Canvas 2D</a> ·
+      <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestVideoFrameCallback" target="_blank" rel="noopener">requestVideoFrameCallback</a> ·
+      <a href="https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API" target="_blank" rel="noopener">Service Workers</a> ·
+      <a href="https://developer.mozilla.org/en-US/docs/Web/Manifest" target="_blank" rel="noopener">Web App Manifest</a>
+    </p>
+  </footer>
+
+  <!-- Full-size viewer -->
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Frame viewer">
+    <button class="icon-btn lb-close" id="lbClose" aria-label="Close viewer" title="Close (Esc)">
+      <svg class="icon"><use href="#i-close"/></svg>
+    </button>
+    <button class="icon-btn lb-nav lb-prev" id="lbPrev" aria-label="Previous frame" title="Previous (←)">
+      <svg class="icon icon-lg"><use href="#i-prev"/></svg>
+    </button>
+    <figure class="lb-figure">
+      <img id="lbImg" alt="">
+      <figcaption class="lb-bar">
+        <span id="lbCaption"></span>
+        <a class="btn small" id="lbSave" href="#" download>
+          <svg class="icon"><use href="#i-download"/></svg> Save image
+        </a>
+      </figcaption>
+    </figure>
+    <button class="icon-btn lb-nav lb-next" id="lbNext" aria-label="Next frame" title="Next (→)">
+      <svg class="icon icon-lg"><use href="#i-next"/></svg>
+    </button>
+  </div>
+
+  <!-- Off-screen decoders used for thumbnails, fps detection and extraction -->
+  <div id="workers" aria-hidden="true"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
